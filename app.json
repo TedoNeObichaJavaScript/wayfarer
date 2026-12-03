@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "Wayfarer",
+    "slug": "wayfarer",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "wayfarer",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.wayfarer.journal"
+    },
+    "android": {
+      "package": "com.wayfarer.journal",
+      "adaptiveIcon": {
+        "backgroundColor": "#1F5E4E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "@react-native-community/datetimepicker",
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#F6F1E9"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Wayfarer needs access to your photos so you can attach a picture to a travel memory or your profile.",
+          "cameraPermission": "Wayfarer needs the camera so you can take a photo of the place you are visiting.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Wayfarer uses your location to tag a travel memory with the place you are standing in."
+        }
+      ]
+    ]
+  }
+}
