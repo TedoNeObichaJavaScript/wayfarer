@@ -20,7 +20,9 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -51,7 +53,8 @@
         {
           "locationWhenInUsePermission": "Wayfarer uses your location to tag a travel memory with the place you are standing in."
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }
