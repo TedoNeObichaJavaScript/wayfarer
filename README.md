@@ -1,0 +1,354 @@
+# Wayfarer — Travel Diary
+
+A React Native (Expo) mobile app for keeping a personal travel journal: save the places you visit
+with a photo, GPS location, date, rating and notes, then browse them as a journal.
+
+Built with **Expo SDK 58 · React Native 0.88 · TypeScript · React Navigation 7 · Firebase
+(Authentication + Cloud Firestore) · React Hook Form + Zod**.
+
+## Download the app (APK)
+
+> **Android APK:** _link coming with the first release build (GitHub Releases)._
+
+---
+
+## Getting started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) 20 or newer (npm included)
+- One of:
+  - the **Expo Go** app on an Android/iOS phone (same Wi-Fi network as your computer), or
+  - an Android emulator (Android Studio) / iOS Simulator (macOS)
+
+### Install and run
+
+```bash
+git clone https://github.com/TedoNeObichaJavaScript/wayfarer.git
+cd wayfarer
+npm install
+npx expo start
+```
+
+Then press **`a`** to open the Android emulator, or scan the QR code with **Expo Go** on your phone.
+
+### Firebase backend
+
+The Firebase web config is in [`src/config/firebaseConfig.ts`](src/config/firebaseConfig.ts).
+These values identify the project and are not secret; data is protected by Firebase
+Authentication and the security rules in [`firestore.rules`](firestore.rules).
+
+To run the app against your own Firebase project instead:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com).
+2. **Authentication → Sign-in method → Email/Password → Enable.**
+3. **Firestore Database → Create database** (production mode), then paste
+   [`firestore.rules`](firestore.rules) into the **Rules** tab and publish.
+4. **Project settings → Your apps → Web app**, then copy the config values into
+   `src/config/firebaseConfig.ts`.
+
+If the config still holds placeholder values, the app shows a "Firebase is not configured" screen
+instead of crashing.
+
+### Useful scripts
+
+| Command             | What it does                          |
+| ------------------- | ------------------------------------- |
+| `npm start`         | Start the Expo dev server             |
+| `npm run lint`      | ESLint (eslint-config-expo)           |
+| `npm run typecheck` | TypeScript type check (`tsc`)         |
+| `npm test`          | Jest unit tests                       |
+
+### Building the APK locally
+
+Requires Android Studio (Android SDK) and JDK 17+.
+
+```bash
+npx expo prebuild --platform android
+cd android
+./gradlew assembleRelease
+# → android/app/build/outputs/apk/release/app-release.apk
+```
+
+---
+
+## Requirements overview
+
+| Requirement                       | Where it is implemented                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| ≥ 2 composed navigators, a Stack  | 4 navigators: `AuthNavigator` (stack), `AppNavigator` (stack) → `MainTabs` (bottom tabs) → `ProfileNavigator` (stack) |
+| ≥ 5 screens, ≥ 3 dynamic          | 10 screens; dynamic: Entry Details, Entry Form (create/edit), Category Entries, Photo Viewer                         |
+| Master → detail with route params | Journal / Favorites / Category list → `EntryDetails` with `{ entryId }`                                              |
+| Login / Register / Logout         | `LoginScreen`, `RegisterScreen`, Logout on the Profile tab                                                           |
+| Protected routes                  | `RootNavigator` renders `AuthNavigator` **or** `AppNavigator`: app screens don't exist while logged out              |
+| Session persistence               | Firebase Auth session stored encrypted in `expo-secure-store` (`src/services/secureStorage.ts`) → auto-login         |
+| External data source              | Firebase Authentication + Cloud Firestore (no hardcoded data)                                                        |
+| Pull-to-refresh                   | `RefreshControl` on every list (`src/components/entries/EntryList.tsx`)                                              |
+| CRUD                              | GET list/one, POST entry, PUT edit entry, PATCH favorite, DELETE entry (`src/services/entriesService.ts`)            |
+| Loading & error states            | Loading, error + retry, empty, refresh-error banner, saving / deleting states                                       |
+| Non-text inputs                   | Switch, DateTimePicker, custom category picker, custom star-rating input, photo picker, GPS location                 |
+| Validation (React Hook Form + Zod)| 4 forms; e.g. password: required + min 6 + max 64 + letter + number                                                  |
+| Keyboard & safe area              | `KeyboardAvoidingView` + `ScrollView` on every form; `SafeAreaProvider`, configured `StatusBar`                       |
+| Native features                   | Camera / Image Picker (entry photos, avatar) and Location (GPS + reverse geocoding + map preview)                     |
+
+---
+
+# Functional Guide
+
+## Project Overview
+
+**Application Name:** Wayfarer
+
+**Application Category / Topic:** Travel
+
+**Main Purpose:**
+Wayfarer is a personal travel diary. Users save each place they visit as a "memory" with a photo,
+the GPS position where they stood, the date, a category, a star rating and notes, so their trips
+are no longer scattered across a camera roll and notes apps. The journal is stored in the cloud
+under the user's own account, so it is available on any device after logging in.
+
+## User Access & Permissions
+
+### Guest (Not Authenticated)
+
+- Available screens: **Login** and **Register** only.
+- Available actions: log in with email and password, create an account, switch between the two
+  screens. No journal data is reachable without an account.
+
+### Authenticated User
+
+- **Main sections / tabs:** Journal (all memories), Favorites, Profile.
+- **Details screens:** Entry Details, Category Entries (all memories of one category), Photo Viewer
+  (full-screen photo), Edit Profile.
+- **Create / Edit / Delete actions:**
+  - Create a memory (floating "+" button on the Journal tab).
+  - Edit a memory (Edit button on its details screen).
+  - Delete a memory (Delete button, with a confirmation dialog).
+  - Mark/unmark a favorite (heart on the list card or details screen).
+  - Edit the profile name and bio; take or choose a profile photo, or remove it.
+
+## Authentication & Session Handling
+
+### Authentication Flow
+
+1. **App start:** the native splash screen stays visible while Firebase Authentication initializes
+   and restores any saved session from the device's secure storage.
+2. **Checking the status:** `AuthContext` subscribes to Firebase's `onAuthStateChanged`. The first
+   callback says whether a user is signed in; `RootNavigator` then renders either the auth screens
+   or the main app, and the splash screen fades out.
+3. **Successful login / registration:** Firebase signs the user in. Registration also saves the
+   display name and creates the user's profile document (`users/{uid}`) in Firestore. The auth state
+   changes, so `RootNavigator` switches to the main app automatically. No manual navigation is needed,
+   and the auth screens are removed from the history.
+4. **Logout:** Profile tab → **Log out** → confirmation dialog. The live profile listener is
+   detached, `signOut` clears the stored session, and the app returns to the Login screen with an
+   empty navigation history.
+
+### Session Persistence
+
+- **How the session is stored:** Firebase Auth persists the session (user and refresh token)
+  through a custom storage adapter backed by **`expo-secure-store`** (Android Keystore / iOS
+  Keychain), not plain-text AsyncStorage. The adapter sanitizes Firebase's storage keys and splits
+  large values into chunks to stay under SecureStore's size limit.
+- **Automatic login after restart:** on launch, Firebase reads the stored session, refreshes the
+  ID token and reports the user through `onAuthStateChanged`. The app opens directly on the Journal
+  tab without showing the Login screen.
+
+## Navigation Structure
+
+### Root Navigation Logic
+
+`RootNavigator` checks the current Firebase user:
+
+- **No user:** renders `AuthNavigator` (Login, Register).
+- **User signed in:** renders `AppNavigator`.
+
+The two trees are never mounted together, so a guest cannot navigate to an internal screen.
+
+### Main Navigation
+
+`MainTabs`, a **bottom tab navigator with 3 tabs**:
+
+1. **Journal**: all memories, search, and the "+" button to add one
+2. **Favorites**: memories marked with a heart
+3. **Profile**: user info, stats, edit profile, logout
+
+### Nested Navigation
+
+Yes, navigators are nested three levels deep (10 screens in total):
+
+- `AppNavigator` (**native stack**): its first screen is `MainTabs` (tabs inside a stack). On top of
+  the tabs it pushes **Entry Details**, **Entry Form** (modal, create or edit), **Category Entries**
+  and **Photo Viewer** (full-screen modal).
+- The **Profile** tab contains `ProfileNavigator` (**native stack inside a tab**): Profile →
+  Edit Profile.
+- `AuthNavigator` (**native stack**): Login → Register.
+
+## List → Details Flow
+
+### List / Overview Screen
+
+- **Data displayed:** one card per memory: photo (or a category illustration), category badge,
+  title, place, visit date and star rating, newest trip first.
+- **Interaction:**
+  - Tap a card to open its details.
+  - Tap the heart to add or remove a favorite.
+  - Use the search bar to filter by title or place.
+  - Pull down to reload fresh data from the server.
+  - Tap "+" to add a memory.
+
+  The same list component powers Journal, Favorites and Category Entries.
+
+### Details Screen
+
+- **How navigation is triggered:** tapping a card calls
+  `navigation.navigate('EntryDetails', { entryId })`.
+- **Data received via route params:** the entry's **`entryId`**. The screen reads the entry from
+  the shared entries store, or fetches it from Firestore by id when it isn't loaded yet (with
+  loading, error/retry and "not found" states). Other dynamic screens receive params too:
+  `EntryForm { entryId? }`, `CategoryEntries { category }` and `PhotoViewer { entryId }`.
+
+## Data Source & Backend
+
+### Backend Type
+
+**Real backend: Firebase.**
+
+- **Firebase Authentication:** email/password accounts.
+- **Cloud Firestore:**
+  - `users/{uid}`: profile (name, email, bio, avatar).
+  - `users/{uid}/entries/{entryId}`: the journal entries.
+- **Photos:** resized and compressed on the device, then stored as JPEG data inside the Firestore
+  documents, so no paid Cloud Storage plan is needed.
+- **Security rules** ([`firestore.rules`](firestore.rules)): each user can only read and write
+  their own documents. Every write is validated on the server with the same limits as the forms.
+
+## Data Operations (CRUD)
+
+### Read (GET)
+
+- After login, `EntriesContext` loads the user's entries from Firestore (`getDocs`, ordered by
+  visit date). They are shown on Journal, Favorites and Category Entries.
+- Pull-to-refresh reloads the list from the server.
+- Entry Details fetches a single entry (`getDoc`) when it isn't already loaded.
+- The profile is read with a live Firestore listener.
+
+### Create (POST)
+
+Journal tab → **"+"** → **New memory** form: photo, title, place, GPS location, category, date,
+rating, favorite switch and notes → **Save memory**. The entry is created with `addDoc`, appears at
+the top of the list immediately, and the form closes.
+
+### Update / Delete (Mutation)
+
+- **Update:**
+  - **Edit memory** (`updateDoc` with the whole form).
+  - **Favorite toggle**: a partial update. It is optimistic: the heart changes instantly and rolls
+    back with a message if the request fails.
+  - **Edit profile**: name and bio.
+  - **Profile photo**: change or remove.
+- **Delete:** Entry Details → **Delete** → confirmation → `deleteDoc`, then the app returns to the
+  list.
+- **How the UI updates:** every screen reads from one shared store (`EntriesContext`). After the
+  server confirms a change, that store is updated, so the list, favorites, details and profile stats
+  all update at once without refetching. Profile changes arrive through the live listener.
+
+## Forms & Validation
+
+### Forms Used
+
+1. **Login**: email, password
+2. **Register**: name, email, password, confirm password
+3. **New / Edit memory**:
+   - photo (camera or gallery)
+   - title
+   - place
+   - GPS location
+   - category (custom picker)
+   - visit date (DateTimePicker)
+   - rating (custom star input)
+   - favorite (Switch)
+   - notes
+4. **Edit profile**: name, bio
+
+All forms use **React Hook Form** with **Zod** schemas (`src/validation/`). Errors appear under each
+field, and on submit the first invalid text field gets focus.
+
+### Validation Rules
+
+- **Email:** required, must be a valid email address.
+- **Title:** required, at least 3 and at most 60 characters.
+- **Place:** required, 2–80 characters.
+- **Category:** must be selected.
+- **Rating:** at least 1 star.
+- **Visit date:** cannot be in the future.
+- **Notes:** at most 500 characters. **Bio:** at most 160 characters.
+- **Fields with multiple validation rules:**
+  - **Password (register):** required, at least 6 characters, at most 64 characters, must contain
+    a letter, must contain a number.
+  - **Confirm password:** required, must match the password.
+  - **Name:** required, 2–30 characters, letters / spaces / dots / dashes only.
+
+## 10. Native Device Features
+
+### Used Native Feature(s)
+
+- **Camera / Image Picker** (`expo-image-picker`, `expo-image-manipulator`)
+- **Location** (`expo-location`), shown on a map
+
+### Usage Description
+
+- **Where it is used:**
+  - **Entry form → Photo:** take a picture with the **camera** or choose one from the
+    **gallery**, then crop it to 4:3. The app resizes and compresses it before saving.
+  - **Profile → avatar:** take or choose a square profile photo.
+  - **Entry form → GPS location:** "Use my current location" reads the device **GPS** position and
+    reverse-geocodes it into "City, Country". If the Place field is empty, the name is filled in
+    automatically.
+  - **Entry Details:** the saved position is shown on a **map preview** with a pin, the coordinates
+    and an **Open in Maps** button.
+- **Functionality provided:** every memory records what the place looked like and exactly where it
+  was. Permissions are requested only when needed. If one is denied, the app explains why it is
+  needed and offers a shortcut to the system settings.
+
+## 11. Typical User Flow
+
+1. Open the app and **register** with your name, email and password. You land on an empty Journal.
+2. Tap **"+"** to add a memory:
+   - take a photo with the camera;
+   - tap **Use my current location**, which fills in the place name;
+   - pick a category and the visit date, give it 4 stars, and write a few notes;
+   - tap **Save memory**.
+3. The memory appears in the Journal. Tap it to see the details: photo (tap it for full screen),
+   map with the pin, and **Open in Maps**.
+4. Tap **Edit** to change the rating, or tap the **heart** to make it a favorite. It now shows on
+   the **Favorites** tab.
+5. Tap the category chip on the details screen to see all memories of that category.
+6. Open **Profile** to set a profile photo, edit your bio and see your stats (memories, favorites,
+   GPS-tagged places, average rating).
+7. Close the app and reopen it. You are still logged in.
+8. **Log out** from the Profile tab.
+
+## 12. Error & Edge Case Handling
+
+- **Authentication errors:**
+  - Firebase error codes are turned into clear messages in a banner above the form, for example
+    "Incorrect email or password.", "An account with this email already exists." or "Too many
+    attempts…".
+  - The form keeps what the user typed.
+  - Login and register buttons show a loading state and cannot be pressed twice.
+- **Network or data errors:**
+  - Login, registration and all Firestore requests have a 15-second timeout, so a lost connection
+    becomes a message instead of an endless spinner.
+  - A failed first load shows an error screen with **Try again**.
+  - A failed pull-to-refresh keeps the current list and shows a banner.
+  - A failed save keeps the form filled and shows the error.
+  - A failed favorite toggle rolls back.
+  - A failed delete leaves the memory in place and explains why.
+- **Empty or missing data states:**
+  - Empty journal, with an "Add a memory" button.
+  - No search results, no favorites yet, and an empty category, each with its own message.
+  - A deleted or missing entry shows a "Memory not found" screen.
+  - Optional fields (photo, notes, location) show placeholders.
+  - Leaving a form with unsaved changes asks for confirmation.
+  - A missing Firebase config shows an explanatory screen instead of crashing.
