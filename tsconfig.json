@@ -1,6 +1,13 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true
+    "strict": true,
+    // TypeScript 6 no longer auto-includes @types packages; Jest globals are needed by the tests.
+    "types": ["jest"],
+    "paths": {
+      // firebase/auth re-exports @firebase/auth, which Metro resolves to its React Native build
+      // (with getReactNativePersistence); point TypeScript at the matching typings.
+      "firebase/auth": ["./node_modules/@firebase/auth/dist/rn/index.rn.d.ts"]
+    }
   }
 }
