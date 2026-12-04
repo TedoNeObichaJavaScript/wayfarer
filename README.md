@@ -77,9 +77,9 @@ cd android
 | Requirement                       | Where it is implemented                                                                                             |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | ≥ 2 composed navigators, a Stack  | 4 navigators: `AuthNavigator` (stack), `AppNavigator` (stack) → `MainTabs` (bottom tabs) → `ProfileNavigator` (stack) |
-| ≥ 5 screens, ≥ 3 dynamic          | 10 screens; dynamic: Entry Details, Entry Form (create/edit), Category Entries, Photo Viewer                         |
+| ≥ 5 screens, ≥ 3 dynamic          | 12 screens; dynamic: Entry Details, Entry Form (create/edit), Category Entries, Photo Viewer, Forgot Password        |
 | Master → detail with route params | Journal / Favorites / Category list → `EntryDetails` with `{ entryId }`                                              |
-| Login / Register / Logout         | `LoginScreen`, `RegisterScreen`, Logout on the Profile tab                                                           |
+| Login / Register / Logout         | `LoginScreen`, `RegisterScreen`, Logout on the Profile tab; also password reset and change password                  |
 | Protected routes                  | `RootNavigator` renders `AuthNavigator` **or** `AppNavigator`: app screens don't exist while logged out              |
 | Session persistence               | Firebase Auth session stored encrypted in `expo-secure-store` (`src/services/secureStorage.ts`) → auto-login         |
 | External data source              | Firebase Authentication + Cloud Firestore (no hardcoded data)                                                        |
@@ -87,7 +87,7 @@ cd android
 | CRUD                              | GET list/one, POST entry, PUT edit entry, PATCH favorite, DELETE entry (`src/services/entriesService.ts`)            |
 | Loading & error states            | Loading, error + retry, empty, refresh-error banner, saving / deleting states                                       |
 | Non-text inputs                   | Switch, DateTimePicker, custom category picker, custom star-rating input, photo picker, GPS location                 |
-| Validation (React Hook Form + Zod)| 4 forms; e.g. password: required + min 6 + max 64 + letter + number                                                  |
+| Validation (React Hook Form + Zod)| 6 forms; e.g. password: required + min 6 + max 64 + letter + number                                                  |
 | Keyboard & safe area              | `KeyboardAvoidingView` + `ScrollView` on every form; `SafeAreaProvider`, configured `StatusBar`                       |
 | Native features                   | Camera / Image Picker (entry photos, avatar) and Location (GPS + reverse geocoding + map preview)                     |
 
@@ -111,21 +111,22 @@ under the user's own account, so it is available on any device after logging in.
 
 ### Guest (Not Authenticated)
 
-- Available screens: **Login** and **Register** only.
-- Available actions: log in with email and password, create an account, switch between the two
-  screens. No journal data is reachable without an account.
+- Available screens: **Login**, **Register** and **Forgot Password** only.
+- Available actions: log in with email and password, create an account, or request a
+  password-reset email. No journal data is reachable without an account.
 
 ### Authenticated User
 
 - **Main sections / tabs:** Journal (all memories), Favorites, Profile.
 - **Details screens:** Entry Details, Category Entries (all memories of one category), Photo Viewer
-  (full-screen photo), Edit Profile.
+  (full-screen photo), Edit Profile, Change Password.
 - **Create / Edit / Delete actions:**
   - Create a memory (floating "+" button on the Journal tab).
   - Edit a memory (Edit button on its details screen).
   - Delete a memory (Delete button, with a confirmation dialog).
   - Mark/unmark a favorite (heart on the list card or details screen).
   - Edit the profile name and bio; take or choose a profile photo, or remove it.
+  - Change the account password.
 
 ## Authentication & Session Handling
 
@@ -143,6 +144,12 @@ under the user's own account, so it is available on any device after logging in.
 4. **Logout:** Profile tab → **Log out** → confirmation dialog. The live profile listener is
    detached, `signOut` clears the stored session, and the app returns to the Login screen with an
    empty navigation history.
+5. **Forgot password:** Login → **Forgot password?** opens a form pre-filled with the email already
+   typed. Firebase emails a reset link. The confirmation never says whether the account exists, so
+   the form cannot be used to find out who is registered.
+6. **Change password:** Profile → **Change password**. The user first confirms the current
+   password (Firebase re-authentication), then sets a new one and stays logged in. A wrong current
+   password is shown as an error on that field.
 
 ### Session Persistence
 
@@ -160,7 +167,7 @@ under the user's own account, so it is available on any device after logging in.
 
 `RootNavigator` checks the current Firebase user:
 
-- **No user:** renders `AuthNavigator` (Login, Register).
+- **No user:** renders `AuthNavigator` (Login, Register, Forgot Password).
 - **User signed in:** renders `AppNavigator`.
 
 The two trees are never mounted together, so a guest cannot navigate to an internal screen.
@@ -169,20 +176,20 @@ The two trees are never mounted together, so a guest cannot navigate to an inter
 
 `MainTabs`, a **bottom tab navigator with 3 tabs**:
 
-1. **Journal**: all memories, search, and the "+" button to add one
+1. **Journal**: all memories, search, sorting, category shortcuts and the "+" button to add one
 2. **Favorites**: memories marked with a heart
-3. **Profile**: user info, stats, edit profile, logout
+3. **Profile**: user info, stats, edit profile, change password, logout
 
 ### Nested Navigation
 
-Yes, navigators are nested three levels deep (10 screens in total):
+Yes, navigators are nested three levels deep (12 screens in total):
 
 - `AppNavigator` (**native stack**): its first screen is `MainTabs` (tabs inside a stack). On top of
   the tabs it pushes **Entry Details**, **Entry Form** (modal, create or edit), **Category Entries**
   and **Photo Viewer** (full-screen modal).
 - The **Profile** tab contains `ProfileNavigator` (**native stack inside a tab**): Profile →
-  Edit Profile.
-- `AuthNavigator` (**native stack**): Login → Register.
+  Edit Profile, Profile → Change Password.
+- `AuthNavigator` (**native stack**): Login → Register, Login → Forgot Password.
 
 ## List → Details Flow
 
@@ -206,7 +213,8 @@ Yes, navigators are nested three levels deep (10 screens in total):
 - **Data received via route params:** the entry's **`entryId`**. The screen reads the entry from
   the shared entries store, or fetches it from Firestore by id when it isn't loaded yet (with
   loading, error/retry and "not found" states). Other dynamic screens receive params too:
-  `EntryForm { entryId? }`, `CategoryEntries { category }` and `PhotoViewer { entryId }`.
+  `EntryForm { entryId? }`, `CategoryEntries { category }`, `PhotoViewer { entryId }` and
+  `ForgotPassword { email? }`.
 
 ## Data Source & Backend
 
@@ -270,6 +278,8 @@ the top of the list immediately, and the form closes.
    - favorite (Switch)
    - notes
 4. **Edit profile**: name, bio
+5. **Forgot password**: email
+6. **Change password**: current password, new password, confirm new password
 
 All forms use **React Hook Form** with **Zod** schemas (`src/validation/`). Errors appear under each
 field, and on submit the first invalid text field gets focus.
@@ -284,10 +294,12 @@ field, and on submit the first invalid text field gets focus.
 - **Visit date:** cannot be in the future.
 - **Notes:** at most 500 characters. **Bio:** at most 160 characters.
 - **Fields with multiple validation rules:**
-  - **Password (register):** required, at least 6 characters, at most 64 characters, must contain
-    a letter, must contain a number.
+  - **Password (register, new password):** required, at least 6 characters, at most 64
+    characters, must contain a letter, must contain a number. A new password must also differ from
+    the current one.
   - **Confirm password:** required, must match the password.
-  - **Name:** required, 2–30 characters, letters / spaces / dots / dashes only.
+  - **Name:** required, 2–30 characters, letters / spaces / apostrophes / dots / dashes only.
+  - **Current password (change password):** required, then checked by Firebase.
 
 ## 10. Native Device Features
 
