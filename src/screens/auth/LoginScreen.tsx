@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { FormTextField } from '../../components/ui/FormTextField';
 import { KeyboardAwareScrollView } from '../../components/ui/KeyboardAwareScrollView';
+import { OfflineNotice } from '../../components/ui/OfflineNotice';
 import { useAuth } from '../../context/AuthContext';
 import type { AuthScreenProps } from '../../navigation/types';
 import { colors, spacing } from '../../theme';
@@ -45,6 +46,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
       <KeyboardAwareScrollView>
         <AuthHeader title="Welcome back" subtitle="Log in to continue your travel journal." />
 
+        <OfflineNotice message="You're offline. Connect to the internet to log in." />
         {submitError && <ErrorBanner message={submitError} />}
 
         <FormTextField

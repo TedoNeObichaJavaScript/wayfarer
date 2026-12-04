@@ -11,6 +11,7 @@ import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { FormTextField } from '../../components/ui/FormTextField';
 import { IconButton } from '../../components/ui/IconButton';
 import { KeyboardAwareScrollView } from '../../components/ui/KeyboardAwareScrollView';
+import { OfflineNotice } from '../../components/ui/OfflineNotice';
 import { useAuth } from '../../context/AuthContext';
 import type { AuthScreenProps } from '../../navigation/types';
 import { colors, radius, spacing, typography } from '../../theme';
@@ -73,6 +74,7 @@ export function ForgotPasswordScreen({ navigation, route }: AuthScreenProps<'For
               subtitle="Enter the email you signed up with and we'll send you a reset link."
             />
 
+            <OfflineNotice message="You're offline. Connect to the internet to get a reset link." />
             {submitError && <ErrorBanner message={submitError} />}
 
             <FormTextField

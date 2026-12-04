@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { FormTextField } from '../../components/ui/FormTextField';
 import { KeyboardAwareScrollView } from '../../components/ui/KeyboardAwareScrollView';
+import { OfflineNotice } from '../../components/ui/OfflineNotice';
 import { useAuth } from '../../context/AuthContext';
 import type { AuthScreenProps } from '../../navigation/types';
 import { colors, spacing } from '../../theme';
@@ -51,6 +52,7 @@ export function RegisterScreen({ navigation }: AuthScreenProps<'Register'>) {
       <KeyboardAwareScrollView>
         <AuthHeader title="Start your journal" subtitle="Create an account to save your travels." />
 
+        <OfflineNotice message="You're offline. Connect to the internet to create an account." />
         {submitError && <ErrorBanner message={submitError} />}
 
         <FormTextField

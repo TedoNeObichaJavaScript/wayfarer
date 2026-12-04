@@ -15,6 +15,7 @@ import { Button } from '../../components/ui/Button';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { FormTextField } from '../../components/ui/FormTextField';
 import { KeyboardAwareScrollView } from '../../components/ui/KeyboardAwareScrollView';
+import { OfflineNotice } from '../../components/ui/OfflineNotice';
 import { EmptyView } from '../../components/ui/StateViews';
 import { useEntries } from '../../context/EntriesContext';
 import type { LocatedPlace } from '../../hooks/useCurrentLocation';
@@ -258,6 +259,7 @@ export function EntryFormScreen({ route, navigation }: AppScreenProps<'EntryForm
       {isSubmitted && invalidFields.length > 0 && (
         <ErrorBanner message={`Please check the ${joinWithAnd(invalidFields)} above.`} />
       )}
+      <OfflineNotice message="You're offline. Your memory can be saved once you reconnect." />
       {submitError && <ErrorBanner message={submitError} />}
 
       <Button

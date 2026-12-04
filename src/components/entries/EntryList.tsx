@@ -8,6 +8,7 @@ import { colors, spacing } from '../../theme';
 import type { Entry } from '../../types/entry';
 import { getErrorMessage } from '../../utils/errors';
 import { ErrorBanner } from '../ui/ErrorBanner';
+import { OfflineNotice } from '../ui/OfflineNotice';
 import { EmptyView, ErrorView, LoadingView } from '../ui/StateViews';
 import { EntryCard } from './EntryCard';
 
@@ -62,6 +63,7 @@ export function EntryList({ entries, empty, header, bottomInset = 0 }: EntryList
       ListHeaderComponent={
         <View style={styles.header}>
           {header}
+          <OfflineNotice message="You're offline. Showing the memories loaded earlier." />
           {error && <ErrorBanner message={error} />}
         </View>
       }
