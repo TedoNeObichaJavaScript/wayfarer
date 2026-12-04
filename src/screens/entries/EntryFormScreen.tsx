@@ -1,5 +1,5 @@
-import { ReactNode, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { ReactNode, useRef, useState } from 'react';
+import { Alert, StyleSheet, Text, TextInputInstance, View } from 'react-native';
 import { usePreventRemove } from '@react-navigation/native';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -54,6 +54,7 @@ export function EntryFormScreen({ route, navigation }: AppScreenProps<'EntryForm
   const { getEntry, createEntry, updateEntry } = useEntries();
   const editing = entryId ? getEntry(entryId) : undefined;
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const placeRef = useRef<TextInputInstance>(null);
 
   const {
     control,
@@ -129,16 +130,19 @@ export function EntryFormScreen({ route, navigation }: AppScreenProps<'EntryForm
         placeholder="e.g. Sunrise at Rila Lakes"
         maxLength={60}
         returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => placeRef.current?.focus()}
       />
 
       <FormTextField
         control={control}
         name="place"
+        ref={placeRef}
         label="Place"
         icon="location-outline"
         placeholder="City, country or landmark"
         maxLength={80}
-        returnKeyType="next"
+        returnKeyType="done"
       />
 
       <Controller
