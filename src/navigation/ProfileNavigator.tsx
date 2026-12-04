@@ -1,5 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { ChangePasswordScreen } from '../screens/profile/ChangePasswordScreen';
 import { EditProfileScreen } from '../screens/profile/EditProfileScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { stackScreenOptions } from './screenOptions';
@@ -16,6 +17,11 @@ export function ProfileNavigator() {
         name="EditProfile"
         component={EditProfileScreen}
         options={{ title: 'Edit profile' }}
+      />
+      <Stack.Screen
+        name="ChangePassword"
+        component={ChangePasswordScreen}
+        options={{ title: 'Change password' }}
       />
     </Stack.Navigator>
   );

@@ -1,6 +1,12 @@
 import { FirebaseError } from 'firebase/app';
 
-import { DEFAULT_ERROR_MESSAGE, getErrorMessage, TimeoutError, withTimeout } from '../errors';
+import {
+  DEFAULT_ERROR_MESSAGE,
+  getErrorMessage,
+  isWrongPasswordError,
+  TimeoutError,
+  withTimeout,
+} from '../errors';
 
 describe('getErrorMessage', () => {
   it('maps Firebase Auth codes to friendly text', () => {
@@ -49,5 +55,16 @@ describe('withTimeout', () => {
     const result = withTimeout(hanging, 1000);
     jest.advanceTimersByTime(1000);
     await expect(result).rejects.toBeInstanceOf(TimeoutError);
+  });
+});
+
+describe('isWrongPasswordError', () => {
+  it('recognises rejected passwords only', () => {
+    expect(isWrongPasswordError(new FirebaseError('auth/invalid-credential', 'raw'))).toBe(true);
+    expect(isWrongPasswordError(new FirebaseError('auth/wrong-password', 'raw'))).toBe(true);
+    expect(isWrongPasswordError(new FirebaseError('auth/network-request-failed', 'raw'))).toBe(
+      false,
+    );
+    expect(isWrongPasswordError(new Error('auth/invalid-credential'))).toBe(false);
   });
 });

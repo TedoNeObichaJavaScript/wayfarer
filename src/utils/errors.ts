@@ -46,6 +46,14 @@ export function getErrorMessage(error: unknown, fallback = DEFAULT_ERROR_MESSAGE
   return fallback;
 }
 
+/** True when Firebase rejected a password the user typed (e.g. on re-authentication). */
+export function isWrongPasswordError(error: unknown): boolean {
+  return (
+    error instanceof FirebaseError &&
+    (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password')
+  );
+}
+
 /**
  * Rejects if `promise` hasn't settled within `ms`. Firestore queues writes while offline and
  * only resolves once the server acknowledges them, which would otherwise leave a spinner forever.

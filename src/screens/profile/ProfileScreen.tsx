@@ -139,6 +139,12 @@ export function ProfileScreen({ navigation }: ProfileScreenProps<'Profile'>) {
           onPress={() => navigation.navigate('EditProfile')}
         />
         <Button
+          title="Change password"
+          icon="key-outline"
+          variant="secondary"
+          onPress={() => navigation.navigate('ChangePassword')}
+        />
+        <Button
           title="Log out"
           icon="log-out-outline"
           variant="danger"
