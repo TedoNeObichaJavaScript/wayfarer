@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 
 import { colors, radius } from '../../theme';
 import type { Coordinates } from '../../types/entry';
@@ -9,11 +10,23 @@ import { tilesForViewport, TILE_SIZE } from '../../utils/geo';
 
 const ZOOM = 14;
 const PIN_SIZE = 38;
-const SUBDOMAINS = ['a', 'b', 'c', 'd'];
+/**
+ * Tiles are fetched one zoom level deeper and drawn at half size: the map shows the same area
+ * as at ZOOM, but stays sharp on high-density screens.
+ */
+const DENSITY = 2;
+const DRAWN_TILE_SIZE = TILE_SIZE / DENSITY;
 
-/** OpenStreetMap data rendered by CARTO; @2x tiles stay sharp on high-density screens. */
+/**
+ * OpenStreetMap's standard tiles. Their usage policy asks apps to identify themselves with
+ * their own User-Agent, to cache tiles (expo-image keeps them on disk) and to credit OSM.
+ */
 const tileUrl = (x: number, y: number, z: number) =>
-  `https://${SUBDOMAINS[(x + y) % SUBDOMAINS.length]}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}@2x.png`;
+  `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+const TILE_HEADERS = {
+  'User-Agent': `Wayfarer/${Constants.expoConfig?.version ?? '1.0.0'} (React Native travel journal)`,
+};
+const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 
 interface MapPreviewProps {
   coordinates: Coordinates;
@@ -22,12 +35,15 @@ interface MapPreviewProps {
 }
 
 /**
- * A static map centred on a point, assembled from map tiles. It needs no Google Maps API key,
+ * A static map centred on a point, assembled from OpenStreetMap tiles. It needs no Google Maps API key,
  * so it works in Expo Go and in the release APK alike.
  */
 export function MapPreview({ coordinates, height = 170, onPress }: MapPreviewProps) {
   const [width, setWidth] = useState(0);
-  const tiles = width > 0 ? tilesForViewport(coordinates, ZOOM, width, height) : [];
+  const tiles =
+    width > 0
+      ? tilesForViewport(coordinates, ZOOM + 1, width * DENSITY, height * DENSITY)
+      : [];
 
   const handleLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
@@ -44,8 +60,8 @@ export function MapPreview({ coordinates, height = 170, onPress }: MapPreviewPro
       {tiles.map((tile) => (
         <Image
           key={tile.key}
-          source={{ uri: tileUrl(tile.x, tile.y, tile.z) }}
-          style={[styles.tile, { left: tile.left, top: tile.top }]}
+          source={{ uri: tileUrl(tile.x, tile.y, tile.z), headers: TILE_HEADERS }}
+          style={[styles.tile, { left: tile.left / DENSITY, top: tile.top / DENSITY }]}
           cachePolicy="disk"
           transition={200}
         />
@@ -53,7 +69,13 @@ export function MapPreview({ coordinates, height = 170, onPress }: MapPreviewPro
       <View style={styles.pin} pointerEvents="none">
         <Ionicons name="location" size={PIN_SIZE} color={colors.accent} />
       </View>
-      <Text style={styles.attribution}>© OpenStreetMap © CARTO</Text>
+      <Text
+        style={styles.attribution}
+        accessibilityRole="link"
+        onPress={() => Linking.openURL(COPYRIGHT_URL)}
+      >
+        © OpenStreetMap contributors
+      </Text>
     </Pressable>
   );
 }
@@ -66,8 +88,8 @@ const styles = StyleSheet.create({
   },
   tile: {
     position: 'absolute',
-    width: TILE_SIZE,
-    height: TILE_SIZE,
+    width: DRAWN_TILE_SIZE,
+    height: DRAWN_TILE_SIZE,
   },
   pin: {
     position: 'absolute',
