@@ -68,10 +68,11 @@ describe('registerSchema', () => {
     expect(
       messagesFor(registerSchema.safeParse({ ...valid, displayName: 'R2-D2' }), 'displayName'),
     ).toEqual(['Name can only contain letters, spaces, dots and dashes']);
-    expect(registerSchema.safeParse({ ...valid, displayName: 'Zoë O’Neil-Ivanova' }).success).toBe(
-      false,
-    );
+    // Both the plain and the typographic (iOS smart punctuation) apostrophe are accepted.
     expect(registerSchema.safeParse({ ...valid, displayName: "Zoë O'Neil-Ivanova" }).success).toBe(
+      true,
+    );
+    expect(registerSchema.safeParse({ ...valid, displayName: 'Zoë O’Neil-Ivanova' }).success).toBe(
       true,
     );
   });

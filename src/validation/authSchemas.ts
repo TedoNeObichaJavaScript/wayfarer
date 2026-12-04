@@ -30,7 +30,8 @@ export const displayNameSchema = z
   .min(1, 'Name is required')
   .min(2, 'Name must be at least 2 characters')
   .max(30, 'Name must be at most 30 characters')
-  .regex(/^[\p{L}\p{M}' .-]+$/u, 'Name can only contain letters, spaces, dots and dashes');
+  // ’ is what iOS "smart punctuation" types for an apostrophe, so O’Neil must pass too.
+  .regex(/^[\p{L}\p{M}'’ .-]+$/u, 'Name can only contain letters, spaces, dots and dashes');
 
 export const registerSchema = z
   .object({
