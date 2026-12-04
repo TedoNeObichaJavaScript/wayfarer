@@ -4,11 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { EntryList } from '../../components/entries/EntryList';
 import { SearchBar } from '../../components/ui/SearchBar';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { useAuth } from '../../context/AuthContext';
 import { useEntries } from '../../context/EntriesContext';
 import type { TabScreenProps } from '../../navigation/types';
 import { colors, shadow, spacing, typography } from '../../theme';
-import { searchEntries } from '../../utils/entries';
+import { searchEntries, SORT_OPTIONS, SortMode, sortEntries } from '../../utils/entries';
 
 const FAB_SIZE = 60;
 
@@ -24,9 +25,13 @@ export function JournalScreen({ navigation }: TabScreenProps<'Journal'>) {
   const { profile } = useAuth();
   const { entries } = useEntries();
   const [search, setSearch] = useState('');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
 
   const query = search.trim();
-  const filtered = useMemo(() => searchEntries(entries, query), [entries, query]);
+  const visible = useMemo(
+    () => sortEntries(searchEntries(entries, query), sortMode),
+    [entries, query, sortMode],
+  );
 
   const firstName = profile?.displayName.split(' ')[0];
   const addEntry = () => navigation.navigate('EntryForm');
@@ -34,7 +39,7 @@ export function JournalScreen({ navigation }: TabScreenProps<'Journal'>) {
   return (
     <View style={styles.flex}>
       <EntryList
-        entries={filtered}
+        entries={visible}
         bottomInset={FAB_SIZE + spacing.lg}
         header={
           <View style={styles.header}>
@@ -50,6 +55,14 @@ export function JournalScreen({ navigation }: TabScreenProps<'Journal'>) {
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search places, notes, categories"
+              />
+            )}
+            {entries.length > 1 && (
+              <SegmentedControl
+                options={SORT_OPTIONS}
+                value={sortMode}
+                onChange={setSortMode}
+                accessibilityLabel="Sort memories"
               />
             )}
           </View>
@@ -88,7 +101,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
   greeting: {
     ...typography.title,
@@ -96,7 +109,8 @@ const styles = StyleSheet.create({
   summary: {
     ...typography.body,
     color: colors.textSecondary,
-    marginBottom: spacing.md,
+    marginTop: -spacing.xs,
+    marginBottom: spacing.sm,
   },
   fab: {
     position: 'absolute',
