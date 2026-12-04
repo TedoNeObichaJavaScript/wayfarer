@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
 
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { isFirebaseConfigured } from './src/config/firebase';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
@@ -43,13 +44,15 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {isFirebaseConfigured ? (
-        <AuthProvider>
-          <AppContent />
-        </AuthProvider>
-      ) : (
-        <ConfigMissingScreen />
-      )}
+      <ErrorBoundary>
+        {isFirebaseConfigured ? (
+          <AuthProvider>
+            <AppContent />
+          </AuthProvider>
+        ) : (
+          <ConfigMissingScreen />
+        )}
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }
