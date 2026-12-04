@@ -34,21 +34,19 @@ export function StarRating({ value, onChange, size = 16 }: StarRatingProps) {
     );
   }
 
+  // Each star is its own labelled radio button, so screen readers can reach and pick a rating.
   return (
     <View
       style={[styles.row, styles.inputRow]}
-      accessibilityRole="adjustable"
+      accessibilityRole="radiogroup"
       accessibilityLabel="Rating"
-      accessibilityValue={{ min: 0, max: 5, now: value, text: `${value} of 5 stars` }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={({ nativeEvent }) => {
-        if (nativeEvent.actionName === 'increment') onChange(Math.min(5, value + 1));
-        if (nativeEvent.actionName === 'decrement') onChange(Math.max(1, value - 1));
-      }}
     >
       {STARS.map((star) => (
         <Pressable
           key={star}
+          accessibilityRole="radio"
+          accessibilityLabel={star === 1 ? '1 star' : `${star} stars`}
+          accessibilityState={{ checked: star === value }}
           hitSlop={6}
           onPress={() => {
             Haptics.selectionAsync();

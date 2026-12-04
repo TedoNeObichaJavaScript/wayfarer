@@ -21,7 +21,7 @@ export function CategoryPicker({ value, onChange }: CategoryPickerProps) {
           <Pressable
             key={key}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityState={{ checked: selected }}
             accessibilityLabel={label}
             onPress={() => {
               Haptics.selectionAsync();
