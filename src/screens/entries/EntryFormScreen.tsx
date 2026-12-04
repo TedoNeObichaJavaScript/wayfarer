@@ -26,6 +26,24 @@ import { EntryFormOutput, EntryFormValues, entrySchema } from '../../validation/
 
 const RATING_LABELS = ['Tap a star to rate', 'Not for me', 'It was okay', 'Good', 'Great', 'Unforgettable'];
 
+/** Form fields in on-screen order, with the names used in the "please check" summary. */
+const FIELD_LABELS: [keyof EntryFormValues, string][] = [
+  ['photo', 'photo'],
+  ['title', 'title'],
+  ['place', 'place'],
+  ['location', 'GPS location'],
+  ['category', 'category'],
+  ['visitedAt', 'date'],
+  ['rating', 'rating'],
+  ['description', 'notes'],
+];
+
+/** "title", "title and rating", "title, category and rating" */
+function joinWithAnd(items: string[]): string {
+  if (items.length < 2) return items.join('');
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
 function toFormValues(entry?: Entry): EntryFormValues {
   if (!entry) {
     return {
@@ -61,7 +79,7 @@ export function EntryFormScreen({ route, navigation }: AppScreenProps<'EntryForm
     handleSubmit,
     setValue,
     getValues,
-    formState: { isDirty, isSubmitting },
+    formState: { isDirty, isSubmitting, isSubmitted, errors },
   } = useForm<EntryFormValues, unknown, EntryFormOutput>({
     resolver: zodResolver(entrySchema),
     defaultValues: toFormValues(editing),
@@ -91,6 +109,10 @@ export function EntryFormScreen({ route, navigation }: AppScreenProps<'EntryForm
       setSubmitError(getErrorMessage(error, 'Could not save this memory. Please try again.'));
     }
   });
+
+  // The custom inputs can't receive focus, so after a failed save the button area says what
+  // still needs fixing; it updates live and disappears once every field is valid.
+  const invalidFields = FIELD_LABELS.filter(([name]) => errors[name]).map(([, label]) => label);
 
   const handleLocated = ({ coords, placeName }: LocatedPlace) => {
     setValue('location', coords, { shouldDirty: true });
@@ -233,6 +255,9 @@ export function EntryFormScreen({ route, navigation }: AppScreenProps<'EntryForm
         maxLength={500}
       />
 
+      {isSubmitted && invalidFields.length > 0 && (
+        <ErrorBanner message={`Please check the ${joinWithAnd(invalidFields)} above.`} />
+      )}
       {submitError && <ErrorBanner message={submitError} />}
 
       <Button
