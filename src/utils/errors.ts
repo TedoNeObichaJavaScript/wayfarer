@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   'auth/network-request-failed': 'No internet connection. Check your network and try again.',
   'auth/user-disabled': 'This account has been disabled.',
   'auth/missing-email': 'Enter the email address of your account.',
+  'auth/requires-recent-login': 'For your security, log out and log in again, then retry.',
   // Cloud Firestore
   'permission-denied': "You don't have permission to do that. Try logging in again.",
   unavailable: "Can't reach the server right now. Check your connection and try again.",

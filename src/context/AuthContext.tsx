@@ -25,6 +25,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (data: authService.RegisterData) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (update: ProfileUpdate) => Promise<void>;
 }
@@ -83,6 +84,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       login: authService.login,
       register: authService.register,
       sendPasswordReset: authService.sendPasswordReset,
+      changePassword: authService.changePassword,
       logout,
       updateProfile,
     }),

@@ -1,8 +1,11 @@
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
+  updatePassword,
   updateProfile,
 } from 'firebase/auth';
 
@@ -32,6 +35,19 @@ export async function login(email: string, password: string): Promise<void> {
  */
 export async function sendPasswordReset(email: string): Promise<void> {
   await withTimeout(sendPasswordResetEmail(auth, email));
+}
+
+/**
+ * Firebase only lets a user change their password right after signing in, so the current
+ * password is checked first (re-authentication) — which also stops someone using an unlocked
+ * phone from taking over the account.
+ */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user?.email) throw new Error('Not signed in');
+  const credential = EmailAuthProvider.credential(user.email, currentPassword);
+  await withTimeout(reauthenticateWithCredential(user, credential));
+  await withTimeout(updatePassword(user, newPassword));
 }
 
 export function logout(): Promise<void> {

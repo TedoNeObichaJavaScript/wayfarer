@@ -1,4 +1,9 @@
-import { loginSchema, registerSchema, resetPasswordSchema } from '../authSchemas';
+import {
+  changePasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from '../authSchemas';
 
 const messagesFor = (result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }, field: string) =>
   result.error?.issues.filter((issue) => issue.path[0] === field).map((issue) => issue.message) ?? [];
@@ -75,5 +80,47 @@ describe('registerSchema', () => {
     expect(registerSchema.safeParse({ ...valid, displayName: 'Zoë O’Neil-Ivanova' }).success).toBe(
       true,
     );
+  });
+});
+
+describe('changePasswordSchema', () => {
+  const valid = {
+    currentPassword: 'oldpass1',
+    newPassword: 'newpass2',
+    confirmPassword: 'newpass2',
+  };
+
+  it('accepts a valid change', () => {
+    expect(changePasswordSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it('requires the current password and applies the password rules to the new one', () => {
+    const result = changePasswordSchema.safeParse({ ...valid, currentPassword: '' });
+    expect(messagesFor(result, 'currentPassword')).toEqual(['Enter your current password']);
+    expect(
+      messagesFor(
+        changePasswordSchema.safeParse({ ...valid, newPassword: 'short', confirmPassword: 'short' }),
+        'newPassword',
+      ),
+    ).toContain('Password must be at least 6 characters');
+  });
+
+  it('rejects a mismatch and reusing the current password', () => {
+    expect(
+      messagesFor(
+        changePasswordSchema.safeParse({ ...valid, confirmPassword: 'newpass3' }),
+        'confirmPassword',
+      ),
+    ).toEqual(['Passwords do not match']);
+    expect(
+      messagesFor(
+        changePasswordSchema.safeParse({
+          ...valid,
+          newPassword: 'oldpass1',
+          confirmPassword: 'oldpass1',
+        }),
+        'newPassword',
+      ),
+    ).toEqual(['Choose a password different from the current one']);
   });
 });
