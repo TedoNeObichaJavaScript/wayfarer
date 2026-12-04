@@ -85,11 +85,11 @@ cd android
 | External data source              | Firebase Authentication + Cloud Firestore (no hardcoded data)                                                        |
 | Pull-to-refresh                   | `RefreshControl` on every list (`src/components/entries/EntryList.tsx`)                                              |
 | CRUD                              | GET list/one, POST entry, PUT edit entry, PATCH favorite, DELETE entry (`src/services/entriesService.ts`)            |
-| Loading & error states            | Loading, error + retry, empty, refresh-error banner, saving / deleting states                                       |
+| Loading & error states            | Loading, error + retry, empty, refresh-error banner, saving / deleting states, offline notice, error boundary        |
 | Non-text inputs                   | Switch, DateTimePicker, custom category picker, custom star-rating input, photo picker, GPS location                 |
 | Validation (React Hook Form + Zod)| 6 forms; e.g. password: required + min 6 + max 64 + letter + number                                                  |
 | Keyboard & safe area              | `KeyboardAvoidingView` + `ScrollView` on every form; `SafeAreaProvider`, configured `StatusBar`                       |
-| Native features                   | Camera / Image Picker (entry photos, avatar) and Location (GPS + reverse geocoding + map preview)                     |
+| Native features                   | Camera / Image Picker (entry photos, avatar), Location (GPS + reverse geocoding + map preview), native Share sheet  |
 
 ---
 
@@ -200,7 +200,10 @@ Yes, navigators are nested three levels deep (12 screens in total):
 - **Interaction:**
   - Tap a card to open its details.
   - Tap the heart to add or remove a favorite.
-  - Use the search bar to filter by title or place.
+  - Use the search bar to filter by title, place, notes or category. Search ignores case and
+    accents ("zurich" finds "Zürich") and every word must match.
+  - Sort by **Newest**, **Oldest** or **Top rated**.
+  - Tap a category shortcut (with its count) to open that category's screen.
   - Pull down to reload fresh data from the server.
   - Tap "+" to add a memory.
 
@@ -306,7 +309,9 @@ field, and on submit the first invalid text field gets focus.
 ### Used Native Feature(s)
 
 - **Camera / Image Picker** (`expo-image-picker`, `expo-image-manipulator`)
-- **Location** (`expo-location`), shown on a map
+- **Location** (`expo-location`), shown on an OpenStreetMap map preview
+- **Share sheet** (React Native `Share`)
+- **Network status** (`@react-native-community/netinfo`)
 
 ### Usage Description
 
@@ -318,7 +323,12 @@ field, and on submit the first invalid text field gets focus.
     reverse-geocodes it into "City, Country". If the Place field is empty, the name is filled in
     automatically.
   - **Entry Details:** the saved position is shown on a **map preview** with a pin, the coordinates
-    and an **Open in Maps** button.
+    and an **Open in Maps** button. The preview is built from OpenStreetMap tiles, so it needs no
+    Google Maps API key.
+  - **Entry Details → Share:** opens the system **share sheet** with the memory's title, rating,
+    place, date, notes and a maps link, ready to send to any messenger, mail or notes app.
+  - **Offline notice:** the device's network status is watched, and forms and lists warn the user
+    while they are offline.
 - **Functionality provided:** every memory records what the place looked like and exactly where it
   was. Permissions are requested only when needed. If one is denied, the app explains why it is
   needed and offers a shortcut to the system settings.
@@ -332,12 +342,13 @@ field, and on submit the first invalid text field gets focus.
    - pick a category and the visit date, give it 4 stars, and write a few notes;
    - tap **Save memory**.
 3. The memory appears in the Journal. Tap it to see the details: photo (tap it for full screen),
-   map with the pin, and **Open in Maps**.
+   map with the pin, and **Open in Maps**. Tap the **share** button to send it to a friend.
 4. Tap **Edit** to change the rating, or tap the **heart** to make it a favorite. It now shows on
    the **Favorites** tab.
 5. Tap the category chip on the details screen to see all memories of that category.
-6. Open **Profile** to set a profile photo, edit your bio and see your stats (memories, favorites,
-   GPS-tagged places, average rating).
+6. Open **Profile** to set a profile photo, edit your bio and see your stats (memories,
+   countries, favorites, average rating, GPS-tagged places, trips this year and favorite kind of
+   trip).
 7. Close the app and reopen it. You are still logged in.
 8. **Log out** from the Profile tab.
 
@@ -352,15 +363,24 @@ field, and on submit the first invalid text field gets focus.
 - **Network or data errors:**
   - Login, registration and all Firestore requests have a 15-second timeout, so a lost connection
     becomes a message instead of an endless spinner.
+  - While the device is offline, the auth forms, the entry form and the lists say so up front.
   - A failed first load shows an error screen with **Try again**.
   - A failed pull-to-refresh keeps the current list and shows a banner.
   - A failed save keeps the form filled and shows the error.
   - A failed favorite toggle rolls back.
   - A failed delete leaves the memory in place and explains why.
+  - If a GPS fix takes longer than 10 seconds, the app uses the last known position from the past
+    few minutes, or explains that the location is unavailable.
 - **Empty or missing data states:**
   - Empty journal, with an "Add a memory" button.
   - No search results, no favorites yet, and an empty category, each with its own message.
   - A deleted or missing entry shows a "Memory not found" screen.
   - Optional fields (photo, notes, location) show placeholders.
+- **Validation feedback:**
+  - Errors appear under each field. Text fields get focus, and next to the Save button the entry
+    form lists the custom inputs (category, rating, date) that still need fixing.
   - Leaving a form with unsaved changes asks for confirmation.
+- **Unexpected failures:**
   - A missing Firebase config shows an explanatory screen instead of crashing.
+  - An error boundary catches any rendering error and shows a recovery screen with **Try again**
+    instead of closing the app.
