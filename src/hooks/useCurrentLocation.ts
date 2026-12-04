@@ -3,6 +3,32 @@ import { Alert, Linking } from 'react-native';
 import * as Location from 'expo-location';
 
 import type { Coordinates } from '../types/entry';
+import { withTimeout } from '../utils/errors';
+
+/** How long to wait for a fresh fix before settling for a recent last-known position. */
+const FIX_TIMEOUT_MS = 10_000;
+/** A last-known position older than this may be from another town. */
+const LAST_KNOWN_MAX_AGE_MS = 10 * 60_000;
+
+/**
+ * A fresh fix can take long indoors (or never arrive on some devices), so it is capped and
+ * the device's last known position from the past few minutes is used instead.
+ */
+async function getPosition(): Promise<Location.LocationObject> {
+  try {
+    return await withTimeout(
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      FIX_TIMEOUT_MS,
+    );
+  } catch (error) {
+    const lastKnown = await Location.getLastKnownPositionAsync({
+      maxAge: LAST_KNOWN_MAX_AGE_MS,
+      requiredAccuracy: 1000,
+    });
+    if (lastKnown) return lastKnown;
+    throw error;
+  }
+}
 
 export interface LocatedPlace {
   coords: Coordinates;
@@ -40,9 +66,7 @@ export function useCurrentLocation() {
         return null;
       }
 
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const position = await getPosition();
       const coords = {
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
