@@ -8,6 +8,8 @@ import type { Category } from '../types/entry';
 export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
+  /** `email` pre-fills the form with what the user already typed on the login screen. */
+  ForgotPassword: { email?: string } | undefined;
 };
 
 /** Profile tab has its own stack (Stack inside a Tab). */

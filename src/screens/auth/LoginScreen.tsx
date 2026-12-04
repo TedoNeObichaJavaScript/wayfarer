@@ -23,6 +23,7 @@ export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
   const {
     control,
     handleSubmit,
+    getValues,
     formState: { isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -76,6 +77,16 @@ export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
         />
 
         <Button
+          title="Forgot password?"
+          variant="ghost"
+          onPress={() =>
+            navigation.navigate('ForgotPassword', { email: getValues('email').trim() })
+          }
+          disabled={isSubmitting}
+          style={styles.forgot}
+        />
+
+        <Button
           title="Log in"
           onPress={() => onSubmit()}
           loading={isSubmitting}
@@ -100,6 +111,10 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  forgot: {
+    alignSelf: 'flex-end',
+    marginTop: -spacing.sm,
   },
   submit: {
     marginTop: spacing.sm,
