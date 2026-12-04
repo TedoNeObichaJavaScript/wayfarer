@@ -22,6 +22,7 @@ import { colors, radius, shadow, spacing, typography } from '../../theme';
 import { CATEGORIES } from '../../types/entry';
 import { formatMonthYear } from '../../utils/date';
 import { getErrorMessage } from '../../utils/errors';
+import { computeTravelStats } from '../../utils/stats';
 
 export function ProfileScreen({ navigation }: ProfileScreenProps<'Profile'>) {
   const { user, profile, logout, updateProfile } = useAuth();
@@ -30,22 +31,8 @@ export function ProfileScreen({ navigation }: ProfileScreenProps<'Profile'>) {
   const [savingPhoto, setSavingPhoto] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const stats = useMemo(() => {
-    const favorites = entries.filter((e) => e.isFavorite).length;
-    const withGps = entries.filter((e) => e.location).length;
-    const average = entries.length
-      ? entries.reduce((sum, e) => sum + e.rating, 0) / entries.length
-      : 0;
-    const counts = new Map<string, number>();
-    entries.forEach((e) => counts.set(e.category, (counts.get(e.category) ?? 0) + 1));
-    const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    return {
-      favorites,
-      withGps,
-      average: average ? average.toFixed(1) : '–',
-      topCategory: top ? CATEGORIES[top as keyof typeof CATEGORIES].label : '–',
-    };
-  }, [entries]);
+  const stats = useMemo(() => computeTravelStats(entries), [entries]);
+  const topCategory = stats.topCategory ? CATEGORIES[stats.topCategory] : null;
 
   const savePhoto = async (photo: string | null) => {
     setSavingPhoto(true);
@@ -124,17 +111,25 @@ export function ProfileScreen({ navigation }: ProfileScreenProps<'Profile'>) {
       </View>
 
       <View style={styles.statsGrid}>
-        <Stat icon="book-outline" label="Memories" value={String(entries.length)} />
+        <Stat icon="book-outline" label="Memories" value={String(stats.total)} />
+        <Stat icon="earth-outline" label="Countries" value={String(stats.countries)} />
         <Stat icon="heart-outline" label="Favorites" value={String(stats.favorites)} />
+        <Stat
+          icon="star-outline"
+          label="Avg. rating"
+          value={stats.averageRating === null ? '–' : stats.averageRating.toFixed(1)}
+        />
         <Stat icon="navigate-outline" label="GPS tagged" value={String(stats.withGps)} />
-        <Stat icon="star-outline" label="Avg. rating" value={stats.average} />
+        <Stat icon="calendar-outline" label="This year" value={String(stats.thisYear)} />
       </View>
-      <View style={styles.topCategory}>
-        <Ionicons name="trophy-outline" size={20} color={colors.accent} />
-        <Text style={styles.topCategoryText}>
-          Favourite kind of trip: <Text style={styles.bold}>{stats.topCategory}</Text>
-        </Text>
-      </View>
+      {topCategory && (
+        <View style={styles.topCategory}>
+          <Ionicons name={topCategory.icon} size={20} color={colors.accent} />
+          <Text style={styles.topCategoryText}>
+            Favorite kind of trip: <Text style={styles.bold}>{topCategory.label}</Text>
+          </Text>
+        </View>
+      )}
 
       <View style={styles.actions}>
         <Button
