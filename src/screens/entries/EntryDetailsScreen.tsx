@@ -1,5 +1,5 @@
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -19,6 +19,7 @@ import { CATEGORIES } from '../../types/entry';
 import { formatDate, formatLongDate } from '../../utils/date';
 import { getErrorMessage } from '../../utils/errors';
 import { formatCoordinates, mapsUrl } from '../../utils/geo';
+import { buildShareMessage } from '../../utils/share';
 
 type LoadState = { status: 'idle' | 'loading' | 'not-found' } | { status: 'error'; message: string };
 
@@ -100,14 +101,36 @@ export function EntryDetailsScreen({ route, navigation }: AppScreenProps<'EntryD
     }
   };
 
+  const shareEntry = async () => {
+    if (!entry) return;
+    try {
+      // The native share sheet: send the memory to any messenger, mail or notes app.
+      await Share.share({ title: entry.title, message: buildShareMessage(entry) });
+    } catch {
+      Alert.alert('Could not share', 'Sharing is not available on this device right now.');
+    }
+  };
+
   const topBar = (
-    <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]}>
+    // box-none: the bar itself lets touches through to the photo; only the buttons catch them.
+    <View
+      pointerEvents="box-none"
+      style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]}
+    >
       <IconButton
         name="arrow-back"
         accessibilityLabel="Go back"
         onPress={() => navigation.goBack()}
         style={styles.floatingButton}
       />
+      {entry && (
+        <IconButton
+          name="share-social-outline"
+          accessibilityLabel="Share this memory"
+          onPress={shareEntry}
+          style={styles.floatingButton}
+        />
+      )}
     </View>
   );
 
@@ -271,6 +294,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: spacing.lg,
+    right: spacing.lg,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   floatingButton: {
     backgroundColor: 'rgba(255,255,255,0.94)',
