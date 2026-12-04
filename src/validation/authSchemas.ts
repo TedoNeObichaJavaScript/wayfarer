@@ -11,6 +11,8 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+export const resetPasswordSchema = z.object({ email });
+
 export const PASSWORD_MIN_LENGTH = 6;
 
 /** Password: required + min length + must mix letters and digits. */
@@ -44,3 +46,4 @@ export const registerSchema = z
 
 export type LoginFormValues = z.input<typeof loginSchema>;
 export type RegisterFormValues = z.input<typeof registerSchema>;
+export type ResetPasswordFormValues = z.input<typeof resetPasswordSchema>;

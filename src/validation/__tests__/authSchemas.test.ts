@@ -1,4 +1,4 @@
-import { loginSchema, registerSchema } from '../authSchemas';
+import { loginSchema, registerSchema, resetPasswordSchema } from '../authSchemas';
 
 const messagesFor = (result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }, field: string) =>
   result.error?.issues.filter((issue) => issue.path[0] === field).map((issue) => issue.message) ?? [];
@@ -19,6 +19,18 @@ describe('loginSchema', () => {
     const result = loginSchema.safeParse({ email: '  maria@example.com ', password: 'x' });
     expect(result.success).toBe(true);
     expect(result.data?.email).toBe('maria@example.com');
+  });
+});
+
+describe('resetPasswordSchema', () => {
+  it('requires a well-formed email', () => {
+    expect(messagesFor(resetPasswordSchema.safeParse({ email: ' ' }), 'email')).toEqual([
+      'Email is required',
+    ]);
+    expect(messagesFor(resetPasswordSchema.safeParse({ email: 'maria@' }), 'email')).toEqual([
+      'Enter a valid email address',
+    ]);
+    expect(resetPasswordSchema.safeParse({ email: 'maria@example.com' }).success).toBe(true);
   });
 });
 

@@ -11,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
   'auth/network-request-failed': 'No internet connection. Check your network and try again.',
   'auth/user-disabled': 'This account has been disabled.',
+  'auth/missing-email': 'Enter the email address of your account.',
   // Cloud Firestore
   'permission-denied': "You don't have permission to do that. Try logging in again.",
   unavailable: "Can't reach the server right now. Check your connection and try again.",
