@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { CategoryShortcuts } from '../../components/entries/CategoryShortcuts';
 import { EntryList } from '../../components/entries/EntryList';
 import { SearchBar } from '../../components/ui/SearchBar';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
@@ -9,7 +10,13 @@ import { useAuth } from '../../context/AuthContext';
 import { useEntries } from '../../context/EntriesContext';
 import type { TabScreenProps } from '../../navigation/types';
 import { colors, shadow, spacing, typography } from '../../theme';
-import { searchEntries, SORT_OPTIONS, SortMode, sortEntries } from '../../utils/entries';
+import {
+  countByCategory,
+  searchEntries,
+  SORT_OPTIONS,
+  SortMode,
+  sortEntries,
+} from '../../utils/entries';
 
 const FAB_SIZE = 60;
 
@@ -32,6 +39,7 @@ export function JournalScreen({ navigation }: TabScreenProps<'Journal'>) {
     () => sortEntries(searchEntries(entries, query), sortMode),
     [entries, query, sortMode],
   );
+  const categoryCounts = useMemo(() => countByCategory(entries), [entries]);
 
   const firstName = profile?.displayName.split(' ')[0];
   const addEntry = () => navigation.navigate('EntryForm');
@@ -55,6 +63,13 @@ export function JournalScreen({ navigation }: TabScreenProps<'Journal'>) {
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search places, notes, categories"
+              />
+            )}
+            {categoryCounts.length > 1 && (
+              <CategoryShortcuts
+                counts={categoryCounts}
+                bleed={spacing.lg}
+                onSelect={(category) => navigation.navigate('CategoryEntries', { category })}
               />
             )}
             {entries.length > 1 && (
