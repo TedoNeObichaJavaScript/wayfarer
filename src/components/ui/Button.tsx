@@ -50,8 +50,10 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      // Only send `busy` while loading: Android announces "busy" whenever the key is present.
-      accessibilityState={loading ? { disabled: true, busy: true } : { disabled: isDisabled }}
+      // An explicit label lets Android rebuild the spoken description whenever `busy` changes;
+      // without one it keeps announcing "busy" after loading has finished.
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
