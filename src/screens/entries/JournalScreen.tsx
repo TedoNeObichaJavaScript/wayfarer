@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useEntries } from '../../context/EntriesContext';
 import type { TabScreenProps } from '../../navigation/types';
 import { colors, shadow, spacing, typography } from '../../theme';
+import { searchEntries } from '../../utils/entries';
 
 const FAB_SIZE = 60;
 
@@ -24,16 +25,8 @@ export function JournalScreen({ navigation }: TabScreenProps<'Journal'>) {
   const { entries } = useEntries();
   const [search, setSearch] = useState('');
 
-  const query = search.trim().toLowerCase();
-  const filtered = useMemo(
-    () =>
-      query
-        ? entries.filter(
-            (e) => e.title.toLowerCase().includes(query) || e.place.toLowerCase().includes(query),
-          )
-        : entries,
-    [entries, query],
-  );
+  const query = search.trim();
+  const filtered = useMemo(() => searchEntries(entries, query), [entries, query]);
 
   const firstName = profile?.displayName.split(' ')[0];
   const addEntry = () => navigation.navigate('EntryForm');
@@ -56,7 +49,7 @@ export function JournalScreen({ navigation }: TabScreenProps<'Journal'>) {
               <SearchBar
                 value={search}
                 onChangeText={setSearch}
-                placeholder="Search by title or place"
+                placeholder="Search places, notes, categories"
               />
             )}
           </View>
@@ -66,7 +59,7 @@ export function JournalScreen({ navigation }: TabScreenProps<'Journal'>) {
             ? {
                 icon: 'search-outline',
                 title: 'No matches',
-                message: `Nothing in your journal matches "${search.trim()}".`,
+                message: `Nothing in your journal matches "${query}".`,
               }
             : {
                 icon: 'airplane-outline',
