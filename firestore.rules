@@ -1,7 +1,8 @@
 rules_version = '2';
 
 // Every user can only read and write their own profile and their own journal entries.
-// Writes are validated server-side with the same limits as the app's forms.
+// Writes are validated server-side with the same limits as the app's forms, and documents may
+// only hold the fields the app writes.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -15,14 +16,26 @@ service cloud.firestore {
     }
 
     function isValidProfile(data) {
-      return data.displayName is string
+      return data.keys().hasOnly(['displayName', 'email', 'bio', 'photo', 'createdAt'])
+        && data.displayName is string
         && data.displayName.size() >= 2 && data.displayName.size() <= 30
         && (!('bio' in data) || (data.bio is string && data.bio.size() <= 160))
+        && (!('email' in data) || data.email is string)
         && (!('photo' in data) || isPhoto(data.photo));
     }
 
+    function isCoordinates(value) {
+      return value.keys().hasOnly(['latitude', 'longitude'])
+        && value.latitude is number && value.latitude >= -90 && value.latitude <= 90
+        && value.longitude is number && value.longitude >= -180 && value.longitude <= 180;
+    }
+
     function isValidEntry(data) {
-      return data.title is string && data.title.size() >= 3 && data.title.size() <= 60
+      return data.keys().hasOnly([
+          'title', 'place', 'description', 'category', 'rating', 'visitedAt', 'isFavorite',
+          'photo', 'location', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 60
         && data.place is string && data.place.size() >= 2 && data.place.size() <= 80
         && data.description is string && data.description.size() <= 500
         && data.category in ['nature', 'city', 'beach', 'mountains', 'culture', 'food']
@@ -30,8 +43,7 @@ service cloud.firestore {
         && data.visitedAt is timestamp
         && data.isFavorite is bool
         && isPhoto(data.photo)
-        && (data.location == null
-          || (data.location.latitude is number && data.location.longitude is number));
+        && (data.location == null || isCoordinates(data.location));
     }
 
     match /users/{uid} {
@@ -40,7 +52,10 @@ service cloud.firestore {
 
       match /entries/{entryId} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && isValidEntry(request.resource.data);
+        allow create: if isOwner(uid) && isValidEntry(request.resource.data);
+        // The original creation time is kept; only the content and updatedAt change.
+        allow update: if isOwner(uid) && isValidEntry(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
       }
     }
   }
