@@ -1,4 +1,5 @@
 import { ComponentProps } from 'react';
+import { Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
@@ -18,10 +19,20 @@ const TAB_ICONS: Record<keyof MainTabParamList, { active: IconName; inactive: Ic
   ProfileTab: { active: 'person-circle', inactive: 'person-circle-outline' },
 };
 
+const TAB_TITLES: Record<keyof MainTabParamList, string> = {
+  Journal: 'My Journal',
+  Favorites: 'Favorites',
+  ProfileTab: 'Profile',
+};
+
 export function MainTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
+        title: TAB_TITLES[route.name],
+        // Android announces the icon glyph and the label together (", My Journal"), so give each
+        // tab its plain name. iOS keeps React Navigation's "My Journal, tab, 1 of 3".
+        tabBarAccessibilityLabel: Platform.OS === 'android' ? TAB_TITLES[route.name] : undefined,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
@@ -42,12 +53,12 @@ export function MainTabs() {
         sceneStyle: { backgroundColor: colors.background },
       })}
     >
-      <Tab.Screen name="Journal" component={JournalScreen} options={{ title: 'My Journal' }} />
+      <Tab.Screen name="Journal" component={JournalScreen} />
       <Tab.Screen name="Favorites" component={FavoritesScreen} />
       <Tab.Screen
         name="ProfileTab"
         component={ProfileNavigator}
-        options={{ title: 'Profile', headerShown: false }}
+        options={{ headerShown: false }}
       />
     </Tab.Navigator>
   );
