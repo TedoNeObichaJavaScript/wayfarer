@@ -241,6 +241,8 @@ Yes, navigators are nested three levels deep (12 screens in total):
   documents, so no paid Cloud Storage plan is needed.
 - **Security rules** ([`firestore.rules`](firestore.rules)): each user can only read and write
   their own documents. Every write is validated on the server with the same limits as the forms.
+  Documents may only hold the fields the app writes, GPS coordinates must be in range, and a
+  memory's creation date cannot be changed later.
 
 ## Data Operations (CRUD)
 
