@@ -78,6 +78,17 @@ cd android
 # → android/app/build/outputs/apk/release/app-release.apk
 ```
 
+On **Windows**, the native build can fail with `Filename longer than 260 characters`. The
+`ninja` bundled with the SDK's default CMake 3.22.1 can't handle long paths. Install a newer CMake
+(Android Studio → SDK Manager → SDK Tools → CMake 3.31 or later) and point Gradle at it in
+`android/local.properties`:
+
+```properties
+cmake.dir=C:/Users/<you>/AppData/Local/Android/Sdk/cmake/3.31.6
+```
+
+Long paths must also be enabled in Windows (`LongPathsEnabled` = 1).
+
 ---
 
 ## Requirements overview
