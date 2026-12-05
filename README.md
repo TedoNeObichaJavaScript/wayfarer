@@ -8,7 +8,11 @@ Built with **Expo SDK 58 · React Native 0.88 · TypeScript · React Navigation 
 
 ## Download the app (APK)
 
-> **Android APK:** _link coming with the first release build (GitHub Releases)._
+> **Android APK:** [**wayfarer-v1.0.0.apk**](https://github.com/TedoNeObichaJavaScript/wayfarer/releases/download/v1.0.0/wayfarer-v1.0.0.apk)
+> (86.6 MB, Android 7.0+) · [release page](https://github.com/TedoNeObichaJavaScript/wayfarer/releases/tag/v1.0.0)
+
+Open the downloaded file on an Android phone and allow installing from this source when asked.
+The APK is a standalone release build: no Expo Go or development server needed.
 
 ---
 
