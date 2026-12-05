@@ -26,6 +26,9 @@ export function MainTabs() {
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        // On Android the window resizes for the keyboard, which would lift the tab bar on top of
+        // it and cover the profile forms' fields and submit buttons.
+        tabBarHideOnKeyboard: true,
         tabBarIcon: ({ focused, color, size }) => (
           <Ionicons
             name={focused ? TAB_ICONS[route.name].active : TAB_ICONS[route.name].inactive}
