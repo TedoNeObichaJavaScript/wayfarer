@@ -7,10 +7,10 @@
  * write their own documents.
  */
 export const firebaseConfig = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_PROJECT_ID.firebasestorage.app',
-  messagingSenderId: 'YOUR_SENDER_ID',
-  appId: 'YOUR_APP_ID',
+  apiKey: 'AIzaSyDF_LRvDO1U54UfrEaWfiyAcJaJQRlE5CU',
+  authDomain: 'wayfarer-1a2b3.firebaseapp.com',
+  projectId: 'wayfarer-1a2b3',
+  storageBucket: 'wayfarer-1a2b3.firebasestorage.app',
+  messagingSenderId: '832439717459',
+  appId: '1:832439717459:web:d4873591c26e2d473300a6',
 };
