@@ -34,18 +34,26 @@ Then press **`a`** to open the Android emulator, or scan the QR code with **Expo
 
 ### Firebase backend
 
-The Firebase web config is in [`src/config/firebaseConfig.ts`](src/config/firebaseConfig.ts).
-These values identify the project and are not secret; data is protected by Firebase
-Authentication and the security rules in [`firestore.rules`](firestore.rules).
+The app is already connected to its Firebase project, so `npm install` and `npx expo start` are
+all you need. The web config is in [`src/config/firebaseConfig.ts`](src/config/firebaseConfig.ts).
+These values identify the project and are not secret: they ship inside every client build anyway.
+The API key only works for Firebase Authentication and Cloud Firestore, and the data is protected
+by the security rules in [`firestore.rules`](firestore.rules): each user can only read and write
+their own profile and memories.
 
-To run the app against your own Firebase project instead:
+[`firebase.json`](firebase.json) describes the whole backend: the Firestore database (region
+`eur3`), its security rules and the Email/Password sign-in method. To run the app against your own
+Firebase project instead:
 
-1. Create a project in the [Firebase console](https://console.firebase.google.com).
-2. **Authentication → Sign-in method → Email/Password → Enable.**
-3. **Firestore Database → Create database** (production mode), then paste
-   [`firestore.rules`](firestore.rules) into the **Rules** tab and publish.
-4. **Project settings → Your apps → Web app**, then copy the config values into
-   `src/config/firebaseConfig.ts`.
+1. Create a project in the [Firebase console](https://console.firebase.google.com) and add a
+   **Web app** to it (**Project settings → Your apps**).
+2. Copy the web app's config values into `src/config/firebaseConfig.ts`.
+3. Create the database, publish the rules and enable Email/Password sign-in in one step:
+
+   ```bash
+   npx firebase-tools login
+   npx firebase-tools deploy --only firestore,auth --project <your-project-id>
+   ```
 
 If the config still holds placeholder values, the app shows a "Firebase is not configured" screen
 instead of crashing.
